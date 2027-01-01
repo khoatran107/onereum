@@ -12,15 +12,15 @@ import (
 	"testing"
 	"time"
 
-	pb "blockchain-lab01/src/proto"
-	"blockchain-lab01/src/types"
 	lnet "github.com/libp2p/go-libp2p/core/network"
 	"google.golang.org/grpc"
+	pb "onereum/src/proto"
+	"onereum/src/types"
 )
 
 // These are actual socket tests of the transport boundary. The inbox stand-in
 // acknowledges authenticated frames; consensus acceptance is checked separately
-// by the ten-process T1-T8 suite, never inferred from this acknowledgement.
+// by the ten-process scenario suite, never inferred from this acknowledgement.
 func transportFixtures(t *testing.T, count int) ([]*process, []chan *pb.Envelope, context.CancelFunc) {
 	t.Helper()
 	addresses := reserveAddresses(t, 20)

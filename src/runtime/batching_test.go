@@ -1,17 +1,17 @@
 package runtime
 
 import (
-	"blockchain-lab01/src/mempool"
 	"bytes"
 	"crypto/ed25519"
 	"encoding/hex"
+	"onereum/src/mempool"
 	"path/filepath"
 	"testing"
 
-	crypt "blockchain-lab01/src/crypto"
-	"blockchain-lab01/src/ledger"
-	"blockchain-lab01/src/network"
-	"blockchain-lab01/src/types"
+	crypt "onereum/src/crypto"
+	"onereum/src/ledger"
+	"onereum/src/network"
+	"onereum/src/types"
 )
 
 type scheduledCall struct {
@@ -151,7 +151,7 @@ func newBatchRuntime(t *testing.T) (*Runtime, *batchTestPort, ed25519.PrivateKey
 	port := &batchTestPort{}
 	node, err := New(Config{
 		ID: 0, ChainID: "batch-test", F: 3, Validators: validators, PrivateKey: keys[0],
-		BaseTimeout: 100, RetryInterval: 50, TargetHeights: 1, BlockMaxWait: 777,
+		BaseTimeout: 100, RetryInterval: 50, BlockMaxWait: 777,
 		MempoolTTL: 1_234,
 		Store:      store,
 		Mempool:    mempool.Limits{MempoolBytes: 1 << 20, MaxTxBytes: 1 << 16, AccountSlots: 16, AccountQueue: 64, GlobalSlots: 1024, GlobalQueue: 256},

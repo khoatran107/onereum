@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"math"
 
-	"blockchain-lab01/src/block"
-	crypt "blockchain-lab01/src/crypto"
-	"blockchain-lab01/src/types"
+	"onereum/src/block"
+	crypt "onereum/src/crypto"
+	"onereum/src/types"
 )
 
 func cloneFinalized(f Finalized) Finalized {

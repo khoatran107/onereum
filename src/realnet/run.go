@@ -15,14 +15,14 @@ import (
 	"sync/atomic"
 	"time"
 
-	cons "blockchain-lab01/src/consensus"
-	"blockchain-lab01/src/ledger"
-	"blockchain-lab01/src/network"
-	pb "blockchain-lab01/src/proto"
-	runtime "blockchain-lab01/src/runtime"
-	"blockchain-lab01/src/state"
-	"blockchain-lab01/src/types"
 	"google.golang.org/grpc"
+	cons "onereum/src/consensus"
+	"onereum/src/ledger"
+	"onereum/src/network"
+	pb "onereum/src/proto"
+	runtime "onereum/src/runtime"
+	"onereum/src/state"
+	"onereum/src/types"
 )
 
 type Result struct {
@@ -50,7 +50,7 @@ type arrival struct {
 }
 
 // localNode is the owner-loop endpoint. Production uses runtime.Runtime; tests can
-// run an actual faulty peer implementation without modifying honest engines.
+// run a Byzantine peer in its place, so no attack code is compiled into the node.
 type localNode interface {
 	Start() error
 	Receive(network.Packet) error
@@ -79,11 +79,9 @@ type process struct {
 	queue                     tasks
 	seq, packet               uint64
 	queued                    atomic.Int64 // Scheduled + dispatcher + per-peer/inflight messages.
-	faults                    *faultLayer
 	seen, accepted, requested map[transfer]bool
 	blocked                   map[int]uint64
 	arrivals                  map[int]arrival
-	started                   bool
 	rateMu                    sync.Mutex
 	nextSend                  time.Time
 	gossip                    *gossipNetwork
@@ -201,7 +199,7 @@ func runWithNode(parent context.Context, c Config, makeNode func(*process) (loca
 	if store.Height() != 0 && !c.Recover {
 		return fmt.Errorf("ledger exists on disk; set Recover to replay it (voting state of the interrupted height is not restored), inspect it, or use a fresh run directory")
 	}
-	p := &process{cfg: c, ctx: ctx, key: key, ids: ids, log: &logWriter{file: file, start: time.Now(), trace: c.Trace, console: c.ConsoleLog}, in: make(chan received, c.QueueLimit), jobs: make(chan *pb.Envelope, c.QueueLimit), faults: newFaultLayer(c.Faults), seen: make(map[transfer]bool), accepted: make(map[transfer]bool), requested: make(map[transfer]bool), blocked: make(map[int]uint64), arrivals: make(map[int]arrival), sessions: make(map[int]*peerSession), store: store, eventCounts: make(map[string]uint64)}
+	p := &process{cfg: c, ctx: ctx, key: key, ids: ids, log: &logWriter{file: file, start: time.Now(), trace: c.Trace, console: c.ConsoleLog}, in: make(chan received, c.QueueLimit), jobs: make(chan *pb.Envelope, c.QueueLimit), seen: make(map[transfer]bool), accepted: make(map[transfer]bool), requested: make(map[transfer]bool), blocked: make(map[int]uint64), arrivals: make(map[int]arrival), sessions: make(map[int]*peerSession), store: store, eventCounts: make(map[string]uint64)}
 	defer func() {
 		if resultErr != nil {
 			p.event(-1, network.Event{Event: "node_stop", Reason: resultErr.Error()})
@@ -238,13 +236,7 @@ func runWithNode(parent context.Context, c Config, makeNode func(*process) (loca
 	p.streamWG.Add(1)
 	go func() { defer p.streamWG.Done(); p.gossip.connect() }()
 	p.event(-1, network.Event{Event: "listen", Reason: fmt.Sprintf("pid=%d address=%s admin=%s", os.Getpid(), servers.grpcAddr, servers.adminAddr)})
-	p.event(-1, network.Event{Event: "behavior", Reason: string(c.Behavior)})
-	if delay := c.StartAtUnixMS - time.Now().UnixMilli(); c.StartAtUnixMS > 0 && delay > 0 {
-		err = p.Schedule(uint64(delay), p.start)
-	} else {
-		err = p.start()
-	}
-	if err != nil {
+	if err = p.runtime.Start(); err != nil {
 		return err
 	}
 	if err = os.WriteFile(filepath.Join(c.OutputDir, "ready"), []byte(servers.grpcAddr.String()), 0600); err != nil {
@@ -254,18 +246,6 @@ func runWithNode(parent context.Context, c Config, makeNode func(*process) (loca
 		return err
 	}
 	return p.loop(ctx, servers)
-}
-
-// start begins the experiment: enables input and starts the runtime.
-func (p *process) start() error {
-	p.started = true
-	p.event(-1, network.Event{Event: "experiment_start"})
-	if after := p.cfg.Faults.DisableAfterMS; after > 0 {
-		if err := p.Schedule(after, func() error { p.event(-1, network.Event{Event: "faults_disabled"}); return nil }); err != nil {
-			return err
-		}
-	}
-	return p.runtime.Start()
 }
 
 type servers struct {
@@ -351,10 +331,7 @@ func (p *process) handle(r received) error {
 		r.query.reply <- p.answerQuery(r.query)
 		return nil
 	case r.tx != nil:
-		err := network.Reject(fmt.Errorf("node awaiting experiment start"))
-		if p.started {
-			err = p.runtime.Submit(*r.tx)
-		}
+		err := p.runtime.Submit(*r.tx)
 		r.done <- err
 		return fatal(err)
 	default:

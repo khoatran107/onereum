@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package blockchain;
 
-option go_package = "blockchain-lab01/src/proto";
+option go_package = "onereum/src/proto";
 
 // Transport bytes only. Protocol types/validation remain in ordinary Go code.
 // Signatures use canonical TRANSPORT bytes, never arbitrary protobuf encoding.

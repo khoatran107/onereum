@@ -6,9 +6,9 @@ import (
 	"os/exec"
 	"testing"
 
-	cons "blockchain-lab01/src/consensus"
-	crypt "blockchain-lab01/src/crypto"
-	"blockchain-lab01/src/types"
+	cons "onereum/src/consensus"
+	crypt "onereum/src/crypto"
+	"onereum/src/types"
 )
 
 func TestLedgerRange(t *testing.T) {

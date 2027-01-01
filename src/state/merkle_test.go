@@ -5,7 +5,7 @@ import (
 	"encoding/hex"
 	"testing"
 
-	"blockchain-lab01/src/types"
+	"onereum/src/types"
 )
 
 // Explicit small-tree formulas use the standard hash directly, not production

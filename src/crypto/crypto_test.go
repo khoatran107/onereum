@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	crypt "blockchain-lab01/src/crypto"
-	"blockchain-lab01/src/types"
+	crypt "onereum/src/crypto"
+	"onereum/src/types"
 )
 
 // Public RFC 8032 section 7.1 fixture. TEST ONLY: its private seed is public.

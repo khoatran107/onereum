@@ -1,22 +1,29 @@
 package realnet
 
 import (
+	"bytes"
+	"context"
 	"crypto/ed25519"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"os"
+	"path/filepath"
+	"testing"
+	"time"
 
-	"blockchain-lab01/src/block"
-	cons "blockchain-lab01/src/consensus"
-	crypt "blockchain-lab01/src/crypto"
-	"blockchain-lab01/src/network"
-	"blockchain-lab01/src/runtime"
-	"blockchain-lab01/src/state"
-	"blockchain-lab01/src/types"
+	"onereum/src/block"
+	cons "onereum/src/consensus"
+	crypt "onereum/src/crypto"
+	"onereum/src/network"
+	"onereum/src/runtime"
+	"onereum/src/state"
+	"onereum/src/types"
 )
 
-// These test-only peers run in their own OS processes. They possess only their
-// own configured private key. No honest state/key is exposed to this driver.
+// These Byzantine peers exist only in tests: the node binary has no attack code.
+// They possess only their own private key and see no honest state or key.
 type attackHeader = runtime.WireHeader
 type attackBlock struct {
 	header []byte
@@ -42,15 +49,7 @@ func newFaultyPeer(p *process, role string) (localNode, error) {
 	default:
 		return nil, fmt.Errorf("unknown test role")
 	}
-	raw, err := os.ReadFile(os.Getenv("LAB01_TEST_WORKLOAD"))
-	if err != nil {
-		return nil, err
-	}
-	var workload [][]types.Transaction
-	if err = json.Unmarshal(raw, &workload); err != nil {
-		return nil, err
-	}
-	return &faultyPeer{p: p, role: role, ads: make(map[types.Hash]attackBlock), incoming: make(map[transfer]attackHeader), branches: make(map[string]types.Hash), replayed: make(map[int]bool), workload: workload}, nil
+	return &faultyPeer{p: p, role: role, ads: make(map[types.Hash]attackBlock), incoming: make(map[transfer]attackHeader), branches: make(map[string]types.Hash), replayed: make(map[int]bool), workload: make([][]types.Transaction, 1)}, nil
 }
 func (a *faultyPeer) Submit(types.Transaction) error {
 	return network.Reject(fmt.Errorf("faulty test peer does not accept client input"))
@@ -290,4 +289,151 @@ func (a *faultyPeer) Receive(packet network.Packet) error {
 		return a.voteBoth()
 	}
 	return nil
+}
+
+// Real nodes on real sockets face up to f Byzantine peers: the honest ones must
+// reject the attack, finalize one identical block 1 and apply its transaction once.
+func TestByzantinePeersCannotBreakAgreement(t *testing.T) {
+	for _, tc := range []struct {
+		role     string
+		faulty   int
+		evidence []string // Reasons honest nodes must log while rejecting the attack.
+	}{
+		{"silent", 3, nil},
+		{"invalid", 1, []string{`"Reason":"invalid proposal signature"`, `"Reason":"invalid signature"`}},
+		{"transaction_replay", 1, []string{"nonce 1, expected 2"}},
+		{"equivocate", 3, []string{"conflicting vote"}},
+	} {
+		t.Run(tc.role, func(t *testing.T) { runByzantineCluster(t, tc.role, tc.faulty, tc.evidence) })
+	}
+}
+
+func runByzantineCluster(t *testing.T, role string, faulty int, evidence []string) {
+	const n = 10
+	dir := t.TempDir()
+	addresses := reserveAddresses(t, 2*n)
+	var peers []Peer
+	var keys []ed25519.PrivateKey
+	for i := 0; i < n; i++ {
+		key := ed25519.NewKeyFromSeed(bytes.Repeat([]byte{byte(51 + i)}, 32)) // Public TEST-ONLY fixtures.
+		keys = append(keys, key)
+		peers = append(peers, Peer{Address: addresses[i], PublicKey: hex.EncodeToString(key[32:]), GossipAddress: addresses[n+i]})
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, n)
+	running := 0
+	stop := func() {
+		cancel()
+		for ; running > 0; running-- {
+			if err := <-done; err != nil {
+				t.Errorf("node stopped with an error: %v", err)
+			}
+		}
+	}
+	defer stop()
+	var configs []Config
+	for i := 0; i < n; i++ {
+		keyPath := filepath.Join(dir, fmt.Sprintf("key-%d", i))
+		if err := os.WriteFile(keyPath, []byte(hex.EncodeToString(keys[i])), 0600); err != nil {
+			t.Fatal(err)
+		}
+		c := Config{ChainID: "byzantine-test", NodeID: i, F: 3, Peers: peers, PrivateKeyFile: keyPath, OutputDir: filepath.Join(dir, fmt.Sprintf("node-%d", i)), BaseTimeoutMS: 500, RetryMS: 200, QueueLimit: 2048, Trace: true}
+		c.MinBlockTXs = 1
+		c.MempoolTTLMS, c.AccountSlots, c.AccountQueue, c.GlobalSlots, c.GlobalQueue = 60_000, 16, 64, 1024, 256
+		configs = append(configs, c)
+		running++
+		go func() {
+			if i < faulty {
+				done <- runWithNode(ctx, c, func(p *process) (localNode, error) { return newFaultyPeer(p, role) })
+			} else {
+				done <- Run(ctx, c)
+			}
+		}()
+	}
+	waitFor := func(what string, limit time.Duration, ready func() bool) {
+		t.Helper()
+		for until := time.Now().Add(limit); !ready(); time.Sleep(50 * time.Millisecond) {
+			if time.Now().After(until) {
+				t.Fatalf("timed out waiting for %s", what)
+			}
+		}
+	}
+	admin := func(i int) string {
+		b, _ := os.ReadFile(filepath.Join(configs[i].OutputDir, "admin"))
+		return string(b)
+	}
+	waitFor("nodes to listen", 10*time.Second, func() bool {
+		for i := range configs {
+			if admin(i) == "" {
+				return false
+			}
+		}
+		return true
+	})
+	// Node 0 owns the record, so an equivocating node 0 can sign a second valid value.
+	owner := types.PublicKey(keys[0][32:])
+	tx, err := crypt.SignTransaction(types.Transaction{ChainID: "byzantine-test", Sender: owner, TargetKey: hex.EncodeToString(owner[:]) + "/record", Value: []byte("client value"), Nonce: 1}, keys[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	submit, stopSubmit := context.WithTimeout(ctx, 5*time.Second)
+	_, err = SubmitTransaction(submit, peers[n-1].Address, tx)
+	stopSubmit()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ledgerOf := func(i int) []cons.Finalized {
+		response, err := http.Get("http://" + admin(i) + "/ledger")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer response.Body.Close()
+		var view struct{ Blocks []cons.Finalized }
+		if err = json.NewDecoder(response.Body).Decode(&view); err != nil {
+			t.Fatal(err)
+		}
+		return view.Blocks
+	}
+	waitFor("every honest node to finalize", 40*time.Second, func() bool {
+		for i := faulty; i < n; i++ {
+			if len(ledgerOf(i)) == 0 {
+				return false
+			}
+		}
+		return true
+	})
+	var want types.Hash
+	for i := faulty; i < n; i++ {
+		blocks := ledgerOf(i)
+		hash, err := crypt.BlockHash(blocks[0].Block.Header)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if i == faulty {
+			want = hash
+		}
+		if hash != want {
+			t.Fatalf("node %d finalized a conflicting block 1", i)
+		}
+		if len(blocks) != 1 || len(blocks[0].Block.Body.Transactions) != 1 {
+			t.Fatalf("node %d applied the transaction more than once: %d blocks", i, len(blocks))
+		}
+		if role == "silent" && blocks[0].Round < uint64(faulty) {
+			t.Fatalf("decided in round %d although its proposer is silent", blocks[0].Round)
+		}
+	}
+	stop()
+	var logs []byte
+	for i := faulty; i < n; i++ {
+		b, err := os.ReadFile(filepath.Join(configs[i].OutputDir, "events.jsonl"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		logs = append(logs, b...)
+	}
+	for _, reason := range evidence {
+		if !bytes.Contains(logs, []byte(reason)) {
+			t.Errorf("no honest node logged %q", reason)
+		}
+	}
 }

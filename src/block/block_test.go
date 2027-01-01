@@ -6,10 +6,10 @@ import (
 	"encoding/hex"
 	"testing"
 
-	"blockchain-lab01/src/block"
-	crypt "blockchain-lab01/src/crypto"
-	"blockchain-lab01/src/state"
-	"blockchain-lab01/src/types"
+	"onereum/src/block"
+	crypt "onereum/src/crypto"
+	"onereum/src/state"
+	"onereum/src/types"
 )
 
 // Fixed TEST-ONLY fixture; never a production identity.

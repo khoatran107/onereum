@@ -1,4 +1,4 @@
-// Package types defines transport-independent Lab01 messages.
+// Package types defines transport-independent Onereum messages.
 package types
 
 import (
@@ -83,7 +83,7 @@ func (b Block) Clone() Block {
 // ComparePublicKey orders keys by raw bytes, for deterministic iteration.
 func ComparePublicKey(a, b PublicKey) int { return bytes.Compare(a[:], b[:]) }
 
-// CheckValidatorCount enforces the lab's fixed n = 3f + 1 validator set.
+// CheckValidatorCount enforces the fixed n = 3f + 1 validator set.
 func CheckValidatorCount(n, f int) error {
 	if f < 0 || n < 1 || (n-1)%3 != 0 || f != (n-1)/3 {
 		return fmt.Errorf("require n = 3f + 1")

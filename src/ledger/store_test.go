@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"blockchain-lab01/src/consensus"
-	"blockchain-lab01/src/ledger"
-	"blockchain-lab01/src/types"
+	"onereum/src/consensus"
+	"onereum/src/ledger"
+	"onereum/src/types"
 )
 
 func TestDurableSequentialLedger(t *testing.T) {
@@ -60,7 +60,7 @@ func TestDurableSequentialLedger(t *testing.T) {
 }
 
 func TestLedgerWriterChild(t *testing.T) {
-	path := os.Getenv("LAB01_LEDGER_CHILD")
+	path := os.Getenv("ONEREUM_LEDGER_CHILD")
 	if path == "" {
 		t.Skip("durability child process")
 	}
@@ -85,7 +85,7 @@ func TestLedgerSurvivesProcessKill(t *testing.T) {
 		t.Fatal(err)
 	}
 	cmd := exec.Command(exe, "-test.run=^TestLedgerWriterChild$")
-	cmd.Env = append(os.Environ(), "LAB01_LEDGER_CHILD="+path)
+	cmd.Env = append(os.Environ(), "ONEREUM_LEDGER_CHILD="+path)
 	if err = cmd.Start(); err != nil {
 		t.Fatal(err)
 	}

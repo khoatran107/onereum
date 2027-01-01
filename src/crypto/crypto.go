@@ -7,7 +7,7 @@ import (
 	"crypto/sha256"
 	"fmt"
 
-	"blockchain-lab01/src/types"
+	"onereum/src/types"
 )
 
 // GenerateIdentity uses operating-system cryptographic randomness, never a

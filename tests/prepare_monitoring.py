@@ -45,7 +45,7 @@ def main():
     targets_yaml = "\n".join(targets)
     content = (
         "global:\n  scrape_interval: 2s\n"
-        "scrape_configs:\n  - job_name: lab01\n    metrics_path: /metrics\n"
+        "scrape_configs:\n  - job_name: onereum\n    metrics_path: /metrics\n"
         f"    static_configs:\n{targets_yaml}\n"
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)

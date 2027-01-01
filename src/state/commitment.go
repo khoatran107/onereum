@@ -7,8 +7,8 @@ import (
 	"sort"
 	"unicode/utf8"
 
-	crypt "blockchain-lab01/src/crypto"
-	"blockchain-lab01/src/types"
+	crypt "onereum/src/crypto"
+	"onereum/src/types"
 )
 
 // CanonicalLeaves returns records sorted by raw UTF-8 key bytes, followed by

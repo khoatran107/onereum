@@ -9,9 +9,9 @@ import (
 	"sync"
 	"time"
 
-	cons "blockchain-lab01/src/consensus"
-	"blockchain-lab01/src/network"
-	"blockchain-lab01/src/types"
+	cons "onereum/src/consensus"
+	"onereum/src/network"
+	"onereum/src/types"
 )
 
 // logWriter writes events.jsonl. With Trace every event is written in full;
@@ -31,17 +31,17 @@ type logWriter struct {
 // importantEvents are always written in compact (non-trace) mode.
 var importantEvents = map[string]bool{
 	"node_stop": true, "listen": true, "membership": true, "mempool_accept": true, "mempool_evict": true,
-	"transaction_reject": true, "transaction_replay": true, "block_wait_elapsed": true,
+	"transaction_reject": true, "block_wait_elapsed": true,
 	"consensus_step": true, "consensus_proposal": true, "consensus_timeout": true, "consensus_lock": true,
-	"consensus_vote_signed": true, "state_commit": true, "proposer_crash": true, "block": true, "unblock": true,
-	"reject_handshake": true, "ledger_error": true, "fault_drop": true, "fault_duplicate": true,
-	"fault_reorder": true, "fault_replay": true, "queue_full": true, "behavior": true, "behavior_message": true,
+	"consensus_vote_signed": true, "state_commit": true, "block": true, "unblock": true,
+	"reject_handshake": true, "ledger_error": true,
+	"queue_full": true,
 }
 
 func isReject(event string) bool { return event == "reject" || event == "consensus_reject" }
 
 // keepCompact decides whether a compact log keeps an event: important kinds,
-// plus rejections that are T3/T7 evidence (bad signature/domain, equivocation).
+// plus rejections that show an attack (bad signature/domain, equivocation).
 func keepCompact(e network.Event) bool {
 	if importantEvents[e.Event] {
 		return true
@@ -54,7 +54,7 @@ func rateKey(e network.Event) (key string, ok bool) {
 	switch {
 	case e.Event == "transaction_reject" || isReject(e.Event):
 		return e.Event + string(e.Type) + e.Reason, true
-	case strings.HasPrefix(e.Event, "fault_") || e.Event == "queue_full":
+	case e.Event == "queue_full":
 		return e.Event + string(e.Type), true
 	}
 	return "", false

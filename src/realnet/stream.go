@@ -8,12 +8,12 @@ import (
 	"sync"
 	"time"
 
-	"blockchain-lab01/src/network"
-	pb "blockchain-lab01/src/proto"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
+	"onereum/src/network"
+	pb "onereum/src/proto"
 )
 
 type peerSession struct {

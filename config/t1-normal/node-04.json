@@ -2,7 +2,6 @@
   "NodeID": 4,
   "NetworkFile": "network.json",
   "OutputDir": "../../local-runs/t1-normal/node-04",
-  "Behavior": "honest",
   "AdminAddress": "0.0.0.0:31004",
   "SendGapMS": 1,
   "Trace": true

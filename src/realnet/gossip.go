@@ -10,9 +10,6 @@ import (
 	"sync"
 	"time"
 
-	crypt "blockchain-lab01/src/crypto"
-	"blockchain-lab01/src/network"
-	pb "blockchain-lab01/src/proto"
 	libp2p "github.com/libp2p/go-libp2p"
 	pubsub "github.com/libp2p/go-libp2p-pubsub"
 	"github.com/libp2p/go-libp2p/core/control"
@@ -26,6 +23,9 @@ import (
 	ma "github.com/multiformats/go-multiaddr"
 	manet "github.com/multiformats/go-multiaddr/net"
 	"google.golang.org/protobuf/proto"
+	crypt "onereum/src/crypto"
+	"onereum/src/network"
+	pb "onereum/src/proto"
 )
 
 // This fingerprint identifies the ordered static configuration, not chain state.
@@ -36,7 +36,7 @@ func membershipBytes(c Config) []byte {
 		Chain   string
 		F       int
 		Peers   []Peer
-	}{"LAB01-NET-2", c.ChainID, c.F, c.Peers}) // These fields cannot fail JSON encoding.
+	}{"ONEREUM-NET-2", c.ChainID, c.F, c.Peers}) // These fields cannot fail JSON encoding.
 	h := crypt.HashBytes(b)
 	return h[:]
 }
@@ -103,7 +103,7 @@ func (p *process) newGossip() (*gossipNetwork, error) {
 	if err != nil {
 		return cleanup(err)
 	}
-	name := fmt.Sprintf("/lab01/2/%x", membershipBytes(p.cfg))
+	name := fmt.Sprintf("/onereum/2/%x", membershipBytes(p.cfg))
 	if err = ps.RegisterTopicValidator(name, func(_ context.Context, _ peer.ID, msg *pubsub.Message) bool {
 		var e pb.Envelope
 		if proto.Unmarshal(msg.Data, &e) != nil || e.Recipient != broadcastRecipient || int(e.Sender) >= len(g.peers) {

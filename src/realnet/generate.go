@@ -7,8 +7,8 @@ import (
 	"os"
 	"path/filepath"
 
-	crypt "blockchain-lab01/src/crypto"
-	"blockchain-lab01/src/mempool"
+	crypt "onereum/src/crypto"
+	"onereum/src/mempool"
 )
 
 const (
@@ -31,17 +31,14 @@ func (m MempoolSettings) limits() mempool.Limits {
 }
 
 // Generate creates a fresh local development cluster. Key randomness is always
-// crypto/rand through GenerateIdentity, independently of Faults.Seed.
-func Generate(dir, outputRoot string, faultTolerance, basePort int, runMS uint64, faults Policy, pool MempoolSettings) error {
+// crypto/rand through GenerateIdentity.
+func Generate(dir, outputRoot string, faultTolerance, basePort int, runMS uint64, pool MempoolSettings) error {
 	count := 3*faultTolerance + 1
 	if faultTolerance < 3 || count > portRangeSize || basePort < 1024 || basePort+adminPortShift+count-1 > 65535 {
 		return fmt.Errorf("invalid cluster size or ports")
 	}
 	if outputRoot == "" {
 		return fmt.Errorf("output root is required")
-	}
-	if err := faults.Validate(); err != nil {
-		return err
 	}
 	if pool.TTLMS == 0 || pool.limits().Validate() != nil {
 		return fmt.Errorf("invalid mempool settings")
@@ -73,21 +70,14 @@ func Generate(dir, outputRoot string, faultTolerance, basePort int, runMS uint64
 		return err
 	}
 	for i := 0; i < count; i++ {
-		policy := faults
-		policy.Seed += int64(i)
 		c := struct {
 			NodeID       int
 			NetworkFile  string
 			OutputDir    string
-			Behavior     string
 			AdminAddress string
 			SendGapMS    uint64
-			RunForMS     uint64  `json:",omitempty"`
-			Faults       *Policy `json:",omitempty"`
-		}{NodeID: i, NetworkFile: "network.json", OutputDir: filepath.Join(outputRoot, fmt.Sprintf("node-%02d", i)), Behavior: "honest", AdminAddress: fmt.Sprintf("0.0.0.0:%d", basePort+adminPortShift+i), SendGapMS: DefaultSendGapMS, RunForMS: runMS}
-		if faults != (Policy{}) && faults != (Policy{Seed: 1}) {
-			c.Faults = &policy
-		}
+			RunForMS     uint64 `json:",omitempty"`
+		}{NodeID: i, NetworkFile: "network.json", OutputDir: filepath.Join(outputRoot, fmt.Sprintf("node-%02d", i)), AdminAddress: fmt.Sprintf("0.0.0.0:%d", basePort+adminPortShift+i), SendGapMS: DefaultSendGapMS, RunForMS: runMS}
 		b, err := json.MarshalIndent(c, "", "  ")
 		if err != nil {
 			return err

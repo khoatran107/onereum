@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"strings"
 
-	"blockchain-lab01/src/types"
+	"onereum/src/types"
 )
 
 // JSON-RPC 2.0 endpoint (POST /rpc) used by the browser and test clients.

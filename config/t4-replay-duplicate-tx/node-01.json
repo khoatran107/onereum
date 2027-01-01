@@ -1,9 +1,0 @@
-{
-  "NodeID": 1,
-  "NetworkFile": "network.json",
-  "OutputDir": "../../local-runs/t4-replay-duplicate-tx/node-01",
-  "Behavior": "duplicate_transaction",
-  "AdminAddress": "0.0.0.0:31001",
-  "SendGapMS": 1,
-  "Trace": true
-}

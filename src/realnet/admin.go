@@ -10,10 +10,10 @@ import (
 	"strconv"
 	"strings"
 
-	cons "blockchain-lab01/src/consensus"
-	crypt "blockchain-lab01/src/crypto"
-	"blockchain-lab01/src/state"
-	"blockchain-lab01/src/types"
+	cons "onereum/src/consensus"
+	crypt "onereum/src/crypto"
+	"onereum/src/state"
+	"onereum/src/types"
 )
 
 type runtimeSnapshot struct {
@@ -203,7 +203,7 @@ func (p *process) handleMetrics(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
 	label := fmt.Sprintf("node=\"%d\",chain=\"%s\"", p.cfg.NodeID, strings.ReplaceAll(p.cfg.ChainID, "\"", "\\\""))
 	gauge := func(name, help string, value any) {
-		fmt.Fprintf(w, "# HELP lab01_%s %s\n# TYPE lab01_%s gauge\nlab01_%s{%s} %d\n", name, help, name, name, label, value)
+		fmt.Fprintf(w, "# HELP onereum_%s %s\n# TYPE onereum_%s gauge\nonereum_%s{%s} %d\n", name, help, name, name, label, value)
 	}
 	gauge("ledger_height", "Last finalized block height.", p.store.Height())
 	gauge("consensus_height", "Block height currently being processed.", snapshot.status.Height)
@@ -214,9 +214,9 @@ func (p *process) handleMetrics(w http.ResponseWriter, r *http.Request) {
 	gauge("consensus_round", "Current consensus round.", snapshot.status.Round)
 	gauge("consensus_step", "Current step: propose=1, prevote=2, precommit=3.", snapshot.status.Step)
 	gauge("consensus_locked", "Whether this validator is locked.", boolMetric(snapshot.status.Locked))
-	fmt.Fprintln(w, "# HELP lab01_events_total Node events observed since process start.\n# TYPE lab01_events_total counter")
+	fmt.Fprintln(w, "# HELP onereum_events_total Node events observed since process start.\n# TYPE onereum_events_total counter")
 	for event, count := range counts {
-		fmt.Fprintf(w, "lab01_events_total{%s,event=\"%s\"} %d\n", label, strings.ReplaceAll(event, "\"", "\\\""), count)
+		fmt.Fprintf(w, "onereum_events_total{%s,event=\"%s\"} %d\n", label, strings.ReplaceAll(event, "\"", "\\\""), count)
 	}
 }
 

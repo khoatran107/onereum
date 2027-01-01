@@ -3,8 +3,8 @@ package runtime
 import (
 	"fmt"
 
-	cons "blockchain-lab01/src/consensus"
-	"blockchain-lab01/src/types"
+	cons "onereum/src/consensus"
+	"onereum/src/types"
 )
 
 // WireHeader is the JSON payload of a network.Header message: exactly one of

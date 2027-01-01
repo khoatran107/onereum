@@ -7,13 +7,13 @@ import (
 	"os"
 	"testing"
 
-	"blockchain-lab01/src/block"
-	cons "blockchain-lab01/src/consensus"
-	crypt "blockchain-lab01/src/crypto"
-	pb "blockchain-lab01/src/proto"
-	"blockchain-lab01/src/realnet"
-	"blockchain-lab01/src/state"
-	"blockchain-lab01/src/types"
+	"onereum/src/block"
+	cons "onereum/src/consensus"
+	crypt "onereum/src/crypto"
+	pb "onereum/src/proto"
+	"onereum/src/realnet"
+	"onereum/src/state"
+	"onereum/src/types"
 )
 
 // Golden vectors pin every canonical encoding byte for byte. They are shared

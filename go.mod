@@ -1,4 +1,4 @@
-module blockchain-lab01
+module onereum
 
 go 1.27.3
 

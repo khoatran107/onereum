@@ -1,18 +1,17 @@
 package main
 
 import (
-	"blockchain-lab01/src/ledger"
-	runtime "blockchain-lab01/src/runtime"
 	"context"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
+	"onereum/src/ledger"
 	"os"
 	"os/signal"
 	"path/filepath"
 
-	"blockchain-lab01/src/realnet"
+	"onereum/src/realnet"
 )
 
 func main() {
@@ -28,15 +27,10 @@ func main() {
 	globalSlots := flag.Int("global-slots", 0, "global transaction slots")
 	globalQueue := flag.Int("global-queue", 0, "global queued transactions")
 	inspect := flag.Bool("inspect", false, "read the on-disk ledger after stopping the node")
-	exampleFaults := flag.Bool("example-network-faults", false, "generate example delay/drop/duplicate/reorder/replay policy")
 	flag.Parse()
 	var err error
 	if *initDir != "" {
-		policy := realnet.Policy{Seed: 1}
-		if *exampleFaults {
-			policy = realnet.Policy{Seed: 1, MinDelayMS: 2, MaxDelayMS: 30, DropBPS: 1000, DuplicateBPS: 1500, ReorderEvery: 7, ReorderHoldMS: 60, ReplayEvery: 5, ReplayAgeMS: 300, DisableAfterMS: 3000}
-		}
-		err = realnet.Generate(*initDir, *initOutput, *faultTolerance, *port, *duration, policy, realnet.MempoolSettings{TTLMS: *mempoolTTL, AccountSlots: *accountSlots, AccountQueue: *accountQueue, GlobalSlots: *globalSlots, GlobalQueue: *globalQueue})
+		err = realnet.Generate(*initDir, *initOutput, *faultTolerance, *port, *duration, realnet.MempoolSettings{TTLMS: *mempoolTTL, AccountSlots: *accountSlots, AccountQueue: *accountQueue, GlobalSlots: *globalSlots, GlobalQueue: *globalQueue})
 	} else if *config != "" {
 		var c realnet.Config
 		c, err = realnet.LoadConfig(*config)
@@ -63,9 +57,6 @@ func main() {
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
-		if errors.Is(err, runtime.ErrCrash) {
-			os.Exit(runtime.CrashExitCode)
-		}
 		os.Exit(1)
 	}
 }

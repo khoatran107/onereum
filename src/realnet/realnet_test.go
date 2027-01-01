@@ -15,20 +15,20 @@ import (
 	"testing"
 	"time"
 
-	"blockchain-lab01/src/block"
-	cons "blockchain-lab01/src/consensus"
-	crypt "blockchain-lab01/src/crypto"
-	"blockchain-lab01/src/network"
-	pb "blockchain-lab01/src/proto"
-	"blockchain-lab01/src/state"
-	"blockchain-lab01/src/types"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/protobuf/proto"
+	"onereum/src/block"
+	cons "onereum/src/consensus"
+	crypt "onereum/src/crypto"
+	"onereum/src/network"
+	pb "onereum/src/proto"
+	"onereum/src/state"
+	"onereum/src/types"
 )
 
 func TestTransportAuthenticationAndDomains(t *testing.T) {
-	// Fixed, public TEST-ONLY key, not the fault layer's seed.
+	// Fixed, public TEST-ONLY key.
 	key := ed25519.NewKeyFromSeed(bytes.Repeat([]byte{1}, 32))
 	ids := []types.ValidatorID{types.ValidatorID(key[32:]), {2}}
 	e := &pb.Envelope{ChainId: "c", Sender: 0, Recipient: 1, Sequence: 3, Kind: "vote", Reference: make([]byte, 32), Height: 2, Round: 4, Payload: []byte("payload")}
@@ -81,32 +81,6 @@ func TestTransportAuthenticationAndDomains(t *testing.T) {
 		t.Fatalf("transport prefix %s", got)
 	}
 }
-func TestFaultPolicyPreservesSignedReplays(t *testing.T) {
-	p := Policy{Seed: 1, MinDelayMS: 5, MaxDelayMS: 5, DuplicateBPS: 10000, ReorderEvery: 2, ReorderHoldMS: 10, ReplayEvery: 2, ReplayAgeMS: 10, DisableAfterMS: 100}
-	f := newFaultLayer(p)
-	e := &pb.Envelope{Kind: "vote", Recipient: 1, Payload: []byte("old"), Signature: []byte("original signature")}
-	first, dropped := f.plan(0, e)
-	if dropped || len(first) != 2 || first[0].after != 5 || first[1].reason != "duplicate" {
-		t.Fatal("delay/duplication plan wrong")
-	}
-	e.Payload = []byte("new")
-	out, _ := f.plan(20, e)
-	if len(out) != 3 || out[0].after != 15 || out[0].reason != "reorder" {
-		t.Fatal("reordering plan wrong")
-	}
-	if out[2].reason != "replay" || string(out[2].frame.Payload) != "old" || string(out[2].frame.Signature) != "original signature" {
-		t.Fatal("replay did not preserve original signed message")
-	}
-	stable, drop := f.plan(101, e)
-	if drop || len(stable) != 1 || stable[0].after != 0 {
-		t.Fatal("faults continued after disable time")
-	}
-	f = newFaultLayer(Policy{DropBPS: 10000})
-	if plan, drop := f.plan(0, e); !drop || len(plan) != 0 {
-		t.Fatal("drop did not discard transmission")
-	}
-}
-
 func TestLiveAdminInspection(t *testing.T) {
 	dir := t.TempDir()
 	addresses := reserveAddresses(t, 20)
@@ -121,7 +95,7 @@ func TestLiveAdminInspection(t *testing.T) {
 	if err := os.WriteFile(keyPath, []byte(hex.EncodeToString(keys[0])), 0600); err != nil {
 		t.Fatal(err)
 	}
-	cfg := Config{ChainID: "admin-test", NodeID: 0, F: 3, Peers: peers, PrivateKeyFile: keyPath, OutputDir: filepath.Join(dir, "node"), AdminAddress: "127.0.0.1:0", BaseTimeoutMS: 1500, RetryMS: 400, RunForMS: 3000, TargetHeights: 1, SendGapMS: 1, QueueLimit: 2048, ReceiveLimit: 1000, ReceiveWindowMS: 1000, BlockMS: 200}
+	cfg := Config{ChainID: "admin-test", NodeID: 0, F: 3, Peers: peers, PrivateKeyFile: keyPath, OutputDir: filepath.Join(dir, "node"), AdminAddress: "127.0.0.1:0", BaseTimeoutMS: 1500, RetryMS: 400, RunForMS: 3000, SendGapMS: 1, QueueLimit: 2048, ReceiveLimit: 1000, ReceiveWindowMS: 1000, BlockMS: 200}
 	cfg.MempoolTTLMS, cfg.AccountSlots, cfg.AccountQueue, cfg.GlobalSlots, cfg.GlobalQueue = 60_000, 16, 64, 1024, 256
 	cfg.Defaults()
 	ctx, cancel := context.WithCancel(context.Background())
@@ -274,7 +248,7 @@ func TestLiveAdminInspection(t *testing.T) {
 		if readErr != nil || response.StatusCode != http.StatusOK || len(data) == 0 {
 			t.Fatalf("%s unavailable: status=%d error=%v", path, response.StatusCode, readErr)
 		}
-		if path == "/metrics" && (!bytes.Contains(data, []byte("lab01_mempool_transactions")) || !bytes.Contains(data, []byte("lab01_consensus_height")) || !bytes.Contains(data, []byte("lab01_config_min_block_transactions"))) {
+		if path == "/metrics" && (!bytes.Contains(data, []byte("onereum_mempool_transactions")) || !bytes.Contains(data, []byte("onereum_consensus_height")) || !bytes.Contains(data, []byte("onereum_config_min_block_transactions"))) {
 			t.Fatal("metrics response lacks required node metrics")
 		}
 	}
@@ -312,7 +286,7 @@ func TestRealSocketRejectsInvalidHeadersAndBodies(t *testing.T) {
 	if err := os.WriteFile(keyPath, []byte(hex.EncodeToString(keys[0])), 0600); err != nil {
 		t.Fatal(err)
 	}
-	cfg := Config{ChainID: "wire-test", NodeID: 0, F: 3, Peers: peers, PrivateKeyFile: keyPath, OutputDir: filepath.Join(dir, "output"), BaseTimeoutMS: 1500, RetryMS: 400, RunForMS: 4000, TargetHeights: 1, SendGapMS: 1, QueueLimit: 2048, ReceiveLimit: 4, ReceiveWindowMS: 10000, BlockMS: 200, Trace: true}
+	cfg := Config{ChainID: "wire-test", NodeID: 0, F: 3, Peers: peers, PrivateKeyFile: keyPath, OutputDir: filepath.Join(dir, "output"), BaseTimeoutMS: 1500, RetryMS: 400, RunForMS: 4000, SendGapMS: 1, QueueLimit: 2048, ReceiveLimit: 4, ReceiveWindowMS: 10000, BlockMS: 200, Trace: true}
 	cfg.MempoolTTLMS, cfg.AccountSlots, cfg.AccountQueue, cfg.GlobalSlots, cfg.GlobalQueue = 60_000, 16, 64, 1024, 256
 	cfg.Defaults()
 	ctx, cancel := context.WithCancel(context.Background())
@@ -502,26 +476,6 @@ func TestRealSocketRejectsInvalidHeadersAndBodies(t *testing.T) {
 	}
 	if !blocked || !dropped {
 		t.Fatal("real overactive-peer mitigation not exercised")
-	}
-}
-
-// This is the child-process entry point used by TestStage5.
-func TestProcessNodeEntry(t *testing.T) {
-	path := os.Getenv("LAB01_CHILD_CONFIG")
-	if path == "" {
-		t.Skip("child-process entry point; executed by TestStage5")
-	}
-	c, err := LoadConfig(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if role := os.Getenv("LAB01_FAULTY_ROLE"); role != "" {
-		err = runWithNode(context.Background(), c, func(p *process) (localNode, error) { return newFaultyPeer(p, role) })
-	} else {
-		err = Run(context.Background(), c)
-	}
-	if err != nil {
-		t.Fatal(err)
 	}
 }
 

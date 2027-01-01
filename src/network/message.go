@@ -3,8 +3,8 @@
 package network
 
 import (
-	"blockchain-lab01/src/types"
 	"errors"
+	"onereum/src/types"
 )
 
 type Kind string

@@ -1,4 +1,4 @@
-"""T1: normal run, no faults. All correct nodes finalize the same chain and state hash."""
+"""T1: normal run. All nodes finalize the same chain and state hash."""
 
 from harness import scenario
 

@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	crypt "blockchain-lab01/src/crypto"
-	"blockchain-lab01/src/types"
+	crypt "onereum/src/crypto"
+	"onereum/src/types"
 )
 
 // Public, fixed TEST-ONLY seeds; unrelated to any simulation PRNG.

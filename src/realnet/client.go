@@ -10,10 +10,10 @@ import (
 	"strings"
 	"time"
 
-	pb "blockchain-lab01/src/proto"
-	"blockchain-lab01/src/types"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
+	pb "onereum/src/proto"
+	"onereum/src/types"
 )
 
 // Client libraries for transaction ingress (tests and tools). The node side

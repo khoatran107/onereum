@@ -6,10 +6,10 @@ import (
 	"encoding/hex"
 	"testing"
 
-	crypt "blockchain-lab01/src/crypto"
-	"blockchain-lab01/src/mempool"
-	"blockchain-lab01/src/state"
-	"blockchain-lab01/src/types"
+	crypt "onereum/src/crypto"
+	"onereum/src/mempool"
+	"onereum/src/state"
+	"onereum/src/types"
 )
 
 func tx(t *testing.T, nonce uint64) types.Transaction {

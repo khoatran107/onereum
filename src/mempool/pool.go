@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"sort"
 
-	crypt "blockchain-lab01/src/crypto"
-	"blockchain-lab01/src/state"
-	"blockchain-lab01/src/types"
+	crypt "onereum/src/crypto"
+	"onereum/src/state"
+	"onereum/src/types"
 )
 
 type entry struct {

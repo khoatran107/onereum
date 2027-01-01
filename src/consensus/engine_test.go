@@ -8,11 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"blockchain-lab01/src/block"
-	cons "blockchain-lab01/src/consensus"
-	crypt "blockchain-lab01/src/crypto"
-	"blockchain-lab01/src/state"
-	"blockchain-lab01/src/types"
+	"onereum/src/block"
+	cons "onereum/src/consensus"
+	crypt "onereum/src/crypto"
+	"onereum/src/state"
+	"onereum/src/types"
 )
 
 type cluster struct {

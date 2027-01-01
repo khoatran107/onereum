@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 	"fmt"
 
-	crypt "blockchain-lab01/src/crypto"
-	"blockchain-lab01/src/network"
-	"blockchain-lab01/src/types"
+	crypt "onereum/src/crypto"
+	"onereum/src/network"
+	"onereum/src/types"
 )
 
 // Submit is client ingress: admit locally, remember the transaction for
@@ -21,9 +21,6 @@ func (n *Runtime) Submit(tx types.Transaction) error {
 	}
 	n.localTX[id] = tx.Clone()
 	if err := n.gossipTX(tx); err != nil {
-		return err
-	}
-	if err := n.duplicateGossip(tx, 1); err != nil {
 		return err
 	}
 	return n.process()
@@ -44,7 +41,6 @@ func (n *Runtime) admit(tx types.Transaction) error {
 		n.record(network.Event{Event: "transaction_reject", Reason: err.Error()})
 		return err
 	}
-	n.afterAdmit(tx)
 	if err := n.port.Schedule(n.mempoolTTL, func() error { return n.evict(id) }); err != nil {
 		n.pool.Remove(id)
 		return err

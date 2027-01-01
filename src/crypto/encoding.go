@@ -8,7 +8,7 @@ import (
 	"math"
 	"unicode/utf8"
 
-	"blockchain-lab01/src/types"
+	"onereum/src/types"
 )
 
 const encodingVersion byte = 1

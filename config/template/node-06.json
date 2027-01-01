@@ -1,0 +1,7 @@
+{
+  "NodeID": 6,
+  "NetworkFile": "network.json",
+  "OutputDir": "../../local-runs/template/node-06",
+  "AdminAddress": "0.0.0.0:31006",
+  "SendGapMS": 1
+}

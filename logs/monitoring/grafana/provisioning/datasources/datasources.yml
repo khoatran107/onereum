@@ -1,4 +1,4 @@
-# Provisioned automatically for the local lab dashboard.
+# Provisioned automatically for the local dashboard.
 apiVersion: 1
 prune: true
 datasources:

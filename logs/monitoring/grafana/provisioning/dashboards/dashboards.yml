@@ -1,8 +1,8 @@
 # Load dashboards stored beside this provisioning file.
 apiVersion: 1
 providers:
-  - name: Lab01
-    folder: Lab01
+  - name: Onereum
+    folder: Onereum
     type: file
     disableDeletion: true
     updateIntervalSeconds: 5

@@ -6,9 +6,9 @@ import (
 	"crypto/ed25519"
 	"fmt"
 
-	crypt "blockchain-lab01/src/crypto"
-	"blockchain-lab01/src/state"
-	"blockchain-lab01/src/types"
+	crypt "onereum/src/crypto"
+	"onereum/src/state"
+	"onereum/src/types"
 )
 
 // Context must come from the receiver's local chain and proposer-selection

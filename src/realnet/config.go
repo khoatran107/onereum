@@ -11,10 +11,10 @@ import (
 	"path/filepath"
 	"time"
 
-	"blockchain-lab01/src/ledger"
-	"blockchain-lab01/src/mempool"
-	"blockchain-lab01/src/runtime"
-	"blockchain-lab01/src/types"
+	"onereum/src/ledger"
+	"onereum/src/mempool"
+	"onereum/src/runtime"
+	"onereum/src/types"
 )
 
 // Size limits shared by gRPC, GossipSub and block construction.
@@ -27,7 +27,7 @@ const (
 
 // Defaults applied by Config.Defaults and written by Generate.
 const (
-	DefaultChainID        = "lab01-local"
+	DefaultChainID        = "onereum-local"
 	DefaultBaseTimeoutMS  = 2000
 	DefaultRetryMS        = 400
 	DefaultMinBlockTXs    = 3
@@ -85,20 +85,16 @@ type Config struct {
 	PrivateKeyFile, OutputDir        string
 	BaseTimeoutMS, RetryMS, RunForMS uint64
 	BlockMaxWaitMS, MempoolTTLMS     uint64
-	TargetHeights                    uint64
 	SendGapMS                        uint64
 	QueueLimit, ReceiveLimit         int
 	ReceiveWindowMS, BlockMS         uint64
-	Faults                           Policy
-	NetworkFile                      string           `json:",omitempty"`
-	AdminAddress                     string           `json:",omitempty"`
-	Behavior                         runtime.Behavior `json:",omitempty"`
-	Trace                            bool             `json:",omitempty"`
-	ConsoleLog                       bool             `json:",omitempty"`
-	Recover                          bool             `json:",omitempty"` // Full sync from the existing ledger.db instead of requiring a fresh run directory.
+	NetworkFile                      string `json:",omitempty"`
+	AdminAddress                     string `json:",omitempty"`
+	Trace                            bool   `json:",omitempty"`
+	ConsoleLog                       bool   `json:",omitempty"`
+	Recover                          bool   `json:",omitempty"` // Full sync from the existing ledger.db instead of requiring a fresh run directory.
 	mempool.Limits
 	runtime.BlockLimits
-	StartAtUnixMS int64 // Optional common real-clock start for controlled experiments.
 }
 
 func LoadConfig(path string) (Config, error) {
@@ -152,14 +148,10 @@ func (c *Config) Defaults() {
 		}
 	}
 	setString(&c.AdminAddress, "127.0.0.1:0")
-	if c.Behavior == "" {
-		c.Behavior = runtime.Honest
-	}
 	setString(&c.PrivateKeyFile, fmt.Sprintf("key-%02d.hex", c.NodeID))
 	setString(&c.OutputDir, fmt.Sprintf("node-%02d", c.NodeID))
 	setUint(&c.BaseTimeoutMS, DefaultBaseTimeoutMS)
 	setUint(&c.RetryMS, DefaultRetryMS)
-	setUint(&c.TargetHeights, ^uint64(0))
 	setUint(&c.SendGapMS, DefaultSendGapMS)
 	setInt(&c.QueueLimit, DefaultQueueLimit)
 	setInt(&c.ReceiveLimit, DefaultReceiveLimit)
@@ -174,16 +166,10 @@ func (c *Config) Defaults() {
 }
 
 func (c Config) Validate() error {
-	if !c.Behavior.Valid() {
-		return fmt.Errorf("unknown node behavior %q", c.Behavior)
-	}
-	if c.StartAtUnixMS < 0 || c.StartAtUnixMS > time.Now().Add(24*time.Hour).UnixMilli() {
-		return fmt.Errorf("invalid experiment start time")
-	}
 	if len(c.Peers) < 8 || types.CheckValidatorCount(len(c.Peers), c.F) != nil || c.NodeID < 0 || c.NodeID >= len(c.Peers) {
 		return fmt.Errorf("require n>=8, n=3f+1 and valid node ID")
 	}
-	if c.ChainID == "" || c.PrivateKeyFile == "" || c.OutputDir == "" || c.TargetHeights == 0 || c.BaseTimeoutMS == 0 || c.RetryMS == 0 || c.MempoolTTLMS == 0 || c.SendGapMS == 0 || c.QueueLimit < 1 || c.ReceiveLimit < 1 || c.ReceiveWindowMS == 0 || c.BlockMS == 0 {
+	if c.ChainID == "" || c.PrivateKeyFile == "" || c.OutputDir == "" || c.BaseTimeoutMS == 0 || c.RetryMS == 0 || c.MempoolTTLMS == 0 || c.SendGapMS == 0 || c.QueueLimit < 1 || c.ReceiveLimit < 1 || c.ReceiveWindowMS == 0 || c.BlockMS == 0 {
 		return fmt.Errorf("missing node settings")
 	}
 	if c.MaxTxBytes < 1 || c.MaxTxBytes > maxTxBytes || c.MempoolBytes < c.MaxTxBytes || c.Limits.Validate() != nil || c.MinBlockTXs < 1 || c.MinBlockTXs > c.MaxBlockTXs || c.MaxBlockTXs < 1 || c.MaxBlockBytes < c.MaxTxBytes || c.MaxBlockBytes > MaxBlockBytes {
@@ -191,7 +177,7 @@ func (c Config) Validate() error {
 	}
 	for _, ms := range []uint64{c.BaseTimeoutMS, c.RetryMS, c.RunForMS, c.BlockMaxWaitMS, c.MempoolTTLMS, c.SendGapMS, c.ReceiveWindowMS, c.BlockMS} {
 		if ms > maxDurationMS {
-			return fmt.Errorf("duration exceeds one-day lab limit")
+			return fmt.Errorf("duration exceeds the one-day limit")
 		}
 	}
 	seenAddr := map[string]bool{}
@@ -215,12 +201,12 @@ func (c Config) Validate() error {
 	if err != nil || port == "" || adminIP == nil || !(adminIP.IsLoopback() || adminIP.IsUnspecified() || adminIP.IsPrivate()) || (port != "0" && seenAddr[c.AdminAddress]) {
 		return fmt.Errorf("admin address must be a distinct loopback, private LAN, or unspecified endpoint")
 	}
-	return c.Faults.Validate()
+	return nil
 }
 
 // runtimeConfig maps the node configuration onto the transport-free runtime.
 func (c Config) runtimeConfig(ids []types.ValidatorID, key ed25519.PrivateKey, store *ledger.Store) runtime.Config {
-	return runtime.Config{ID: c.NodeID, ChainID: c.ChainID, F: c.F, Validators: ids, PrivateKey: key, BaseTimeout: c.BaseTimeoutMS, RetryInterval: c.RetryMS, BlockMaxWait: c.BlockMaxWaitMS, MempoolTTL: c.MempoolTTLMS, TargetHeights: c.TargetHeights, Store: store, Behavior: c.Behavior, Mempool: c.Limits, Blocks: c.BlockLimits, Recover: c.Recover}
+	return runtime.Config{ID: c.NodeID, ChainID: c.ChainID, F: c.F, Validators: ids, PrivateKey: key, BaseTimeout: c.BaseTimeoutMS, RetryInterval: c.RetryMS, BlockMaxWait: c.BlockMaxWaitMS, MempoolTTL: c.MempoolTTLMS, Store: store, Mempool: c.Limits, Blocks: c.BlockLimits, Recover: c.Recover}
 }
 
 func (c Config) keys() ([]types.ValidatorID, ed25519.PrivateKey, error) {

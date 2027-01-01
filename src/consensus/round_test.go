@@ -3,8 +3,8 @@ package consensus_test
 import (
 	"testing"
 
-	cons "blockchain-lab01/src/consensus"
-	"blockchain-lab01/src/types"
+	cons "onereum/src/consensus"
+	"onereum/src/types"
 )
 
 func TestRoundCatchupNeedsDistinctHonestEvidence(t *testing.T) {

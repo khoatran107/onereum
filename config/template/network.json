@@ -1,55 +1,55 @@
 {
-  "ChainID": "lab01-local",
+  "ChainID": "onereum-local",
   "F": 3,
   "Peers": [
     {
       "Address": "127.0.0.1:29000",
-      "PublicKey": "d0f0b6cb17ee807b89ef984dea70078717f3efdf55deabfe5347e409b0f5567e",
+      "PublicKey": "cff0167f5ba44d91e0bc8c1a3843100cbaeefd7978c4ef0c129f6a2709f6493d",
       "GossipAddress": "127.0.0.1:30000"
     },
     {
       "Address": "127.0.0.1:29001",
-      "PublicKey": "abe3141e3af34bb9da00b200c2f7856d75a2c70e15c4727664d53c8529fbbe0c",
+      "PublicKey": "cd8a81c648c2aaafc61e2fc42092588c905e6cf62465b6c71df8a84f043969f6",
       "GossipAddress": "127.0.0.1:30001"
     },
     {
       "Address": "127.0.0.1:29002",
-      "PublicKey": "977a2a08f82bab8b389966fe18ab7971dad0663f382da52306b201162f1196b5",
+      "PublicKey": "da4b7ecf6870c241d7ce68633f6b38e2195a23e09ffdfd85538c613420b008fe",
       "GossipAddress": "127.0.0.1:30002"
     },
     {
       "Address": "127.0.0.1:29003",
-      "PublicKey": "8a74598dc0b422fa3a29b28709eeffdd3afb8f05b6906a3be65e9ef444f14255",
+      "PublicKey": "41898f392d2496385a7ecb07768e00ee11ed44b3ee73e649d0d62278d1734d30",
       "GossipAddress": "127.0.0.1:30003"
     },
     {
       "Address": "127.0.0.1:29004",
-      "PublicKey": "5b80cb42a8de265a7cbd6225f1125385849a0476c9a6037bc1674c7765b8d138",
+      "PublicKey": "cb40ed13ebe765e8a6217dc0ade8fe9e0d67f6b7444108f5548e98148c16ec8e",
       "GossipAddress": "127.0.0.1:30004"
     },
     {
       "Address": "127.0.0.1:29005",
-      "PublicKey": "9ba8cc6121c3d20257f1d1807f5755b4c3b554688f9fca1e1e6ff439ffe87a20",
+      "PublicKey": "e5d5c8bc9798ec3ca9b377ff37680ffd4add544144b3b02527491d18d8d7a0e8",
       "GossipAddress": "127.0.0.1:30005"
     },
     {
       "Address": "127.0.0.1:29006",
-      "PublicKey": "2f86a217227e4eb842cf9e62345e0980fc74c576a614dd70f2d82b042edc9113",
+      "PublicKey": "cdcd906dfd511807518a2b5ba320fe6755262f57f4bcd0659333233c14423fd5",
       "GossipAddress": "127.0.0.1:30006"
     },
     {
       "Address": "127.0.0.1:29007",
-      "PublicKey": "701ba1d7cab11610f07695909240906ef6b8158c351b542baf17dadb146269c0",
+      "PublicKey": "38a225cdc1f63764f0b380e4abb0f2d1c402a9f5777c1833032f98ec4cf669e4",
       "GossipAddress": "127.0.0.1:30007"
     },
     {
       "Address": "127.0.0.1:29008",
-      "PublicKey": "4069be9c0c66bc71ae0c68e87f6c8fdc3dd3f563d2800741ab18578d13724fe9",
+      "PublicKey": "a917ededa53bd6eaab1a83404597f2c546c753b0baa9495d2e274ae9d0b72a16",
       "GossipAddress": "127.0.0.1:30008"
     },
     {
       "Address": "127.0.0.1:29009",
-      "PublicKey": "b80e1b579c240d145e7c0a54abe644779e0f991080b49796b8d7466d02ec373d",
+      "PublicKey": "b1ba65805b212dd58757b9ebb1932428d68f3bb60618abff6b0bb5e1116b86f9",
       "GossipAddress": "127.0.0.1:30009"
     }
   ],

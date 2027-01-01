@@ -1,4 +1,4 @@
-"""Run Go unit tests, static checks, the client vector check and every real-process T1-T8 scenario script."""
+"""Run Go unit tests, static checks, the client vector check and every real-process scenario script."""
 
 import argparse
 from datetime import datetime
@@ -91,7 +91,7 @@ def run_scenarios(go, output, env, summary):
     for script in sorted((REPO / "tests" / "scenarios").glob("t*.py")):
         print(f"== {script.name}", flush=True)
         with (output / f"{script.stem}.log").open("w", encoding="utf-8") as log:
-            run = subprocess.Popen([sys.executable, str(script)], cwd=REPO, env=dict(env, LAB01_GO=go),
+            run = subprocess.Popen([sys.executable, str(script)], cwd=REPO, env=dict(env, ONEREUM_GO=go),
                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8")
             for line in run.stdout:
                 log.write(line)
@@ -120,7 +120,7 @@ def main():
         raise ValueError(f"Go executable not found: {args.go}")
     output = (args.output or REPO / "local-runs" / datetime.now().strftime("suite-%Y%m%d-%H%M%S-%f")).resolve()
     output.mkdir(parents=True, exist_ok=False)
-    env = dict(os.environ, LAB01_EVIDENCE_DIR=str(output))
+    env = dict(os.environ)
     print(f"Evidence directory: {output}", flush=True)
 
     check_formatting(go)

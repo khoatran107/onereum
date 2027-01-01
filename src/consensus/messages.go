@@ -1,4 +1,4 @@
-// Package consensus implements Lab01's two-phase, round-based locking protocol.
+// Package consensus implements Onereum's two-phase, round-based locking protocol.
 // It is a single-threaded state machine; the real node runtime supplies messages
 // and timeout events. The engine itself owns no sockets or wall-clock timers.
 package consensus
@@ -7,8 +7,8 @@ import (
 	"crypto/ed25519"
 	"fmt"
 
-	crypt "blockchain-lab01/src/crypto"
-	"blockchain-lab01/src/types"
+	crypt "onereum/src/crypto"
+	"onereum/src/types"
 )
 
 // Proposal separates the current proposer/round from the immutable block's

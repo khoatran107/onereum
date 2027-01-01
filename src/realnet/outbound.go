@@ -5,13 +5,13 @@ import (
 	"sync"
 	"time"
 
-	crypt "blockchain-lab01/src/crypto"
-	"blockchain-lab01/src/network"
-	pb "blockchain-lab01/src/proto"
+	crypt "onereum/src/crypto"
+	"onereum/src/network"
+	pb "onereum/src/proto"
 )
 
-// Send signs one protocol message, runs it through the fault layer and queues
-// every planned copy for transmission. Called only from the owner loop.
+// Send signs one protocol message and queues it for transmission. Called only
+// from the owner loop.
 func (p *process) Send(peer int, m network.Message) error {
 	if peer < network.Broadcast || peer >= len(p.ids) || peer == p.cfg.NodeID {
 		return fmt.Errorf("invalid real peer")
@@ -38,39 +38,11 @@ func (p *process) Send(peer int, m network.Message) error {
 	if err := p.signEnvelope(e); err != nil {
 		return err
 	}
-	plans, dropped := p.faults.plan(p.faultClock(), e)
-	if p.queued.Load()+int64(len(plans)) > int64(p.cfg.QueueLimit) {
-		p.frameEvent(e, "queue_full", "fault copies exceed remaining outbound capacity")
-		return network.ErrQueueFull
-	}
-	if dropped {
-		p.frameEvent(e, "fault_drop", "")
-	}
-	for _, d := range plans {
-		p.queued.Add(1)
-		p.frameEvent(d.frame, "fault_"+d.reason, fmt.Sprintf("hold %d ms", d.after))
-		if err := p.Schedule(d.after, func() error {
-			select {
-			case p.jobs <- d.frame:
-			default:
-				p.queued.Add(-1)
-				p.frameEvent(d.frame, "queue_full", "transmit queue full; peer retry required")
-			}
-			return nil
-		}); err != nil {
-			return err
-		}
-	}
+	// Never blocks: the owner loop is the only producer, and queued (at least
+	// len(jobs)) was checked above against QueueLimit, the capacity of jobs.
+	p.queued.Add(1)
+	p.jobs <- e
 	return nil
-}
-
-// faultClock is the time the fault policy sees: since the common experiment
-// start when configured, otherwise since this process started.
-func (p *process) faultClock() uint64 {
-	if p.cfg.StartAtUnixMS <= 0 {
-		return p.now()
-	}
-	return uint64(max(time.Now().UnixMilli()-p.cfg.StartAtUnixMS, 0))
 }
 
 func (p *process) frameEvent(e *pb.Envelope, kind, reason string) {
@@ -115,7 +87,7 @@ func (p *process) sender(wg *sync.WaitGroup) {
 	}
 }
 
-// Both transports share the actual-send gate, after their configured holds.
+// Both transports share the actual-send gate.
 func (p *process) transmit(e *pb.Envelope, send func() error) error {
 	p.rateMu.Lock()
 	if wait := time.Until(p.nextSend); wait > 0 {

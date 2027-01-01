@@ -1,12 +1,12 @@
 // Read validator JSON logs generated under local-runs.
-loki.source.file "lab01" {
+loki.source.file "onereum" {
   targets = [
     {
-      __path__ = "/var/log/lab01/**/events.jsonl",
-      job      = "lab01",
+      __path__ = "/var/log/onereum/**/events.jsonl",
+      job      = "onereum",
     },
   ]
-  forward_to = [loki.process.lab01.receiver]
+  forward_to = [loki.process.onereum.receiver]
   file_match {
     enabled     = true
     sync_period = "2s"
@@ -15,9 +15,9 @@ loki.source.file "lab01" {
 
 // Store each line at the time the node logged it, not the time Alloy read it.
 // Consensus steps last milliseconds, so ingest-time stamps would scramble their order.
-// Compact logs carry "Ts"; Trace logs (Trace: true, used by the T1-T8 scenarios)
+// Compact logs carry "Ts"; Trace logs (Trace: true, used by the scenarios)
 // carry "WallTime" instead. Lines with neither keep the read time.
-loki.process "lab01" {
+loki.process "onereum" {
   stage.json {
     expressions = { ts = "Ts", wall = "WallTime" }
   }

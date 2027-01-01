@@ -3,9 +3,9 @@ package consensus
 import (
 	"fmt"
 
-	"blockchain-lab01/src/block"
-	crypt "blockchain-lab01/src/crypto"
-	"blockchain-lab01/src/types"
+	"onereum/src/block"
+	crypt "onereum/src/crypto"
+	"onereum/src/types"
 )
 
 // MakeProposal is invoked only by the current proposer. A known quorum-backed

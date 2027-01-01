@@ -5,10 +5,10 @@ import (
 	"errors"
 	"fmt"
 
-	crypt "blockchain-lab01/src/crypto"
-	"blockchain-lab01/src/network"
-	pb "blockchain-lab01/src/proto"
-	"blockchain-lab01/src/types"
+	crypt "onereum/src/crypto"
+	"onereum/src/network"
+	pb "onereum/src/proto"
+	"onereum/src/types"
 )
 
 var errNodeStopping = errors.New("node stopping")
@@ -74,9 +74,6 @@ func (p *process) AcceptHeader(peer int, ref types.Hash, h, r uint64) error {
 // receive applies per-peer rate limiting and the header-before-body rule, then
 // passes the frame to the runtime. Runs on the owner loop.
 func (p *process) receive(e *pb.Envelope) error {
-	if !p.started {
-		return network.Reject(fmt.Errorf("node awaiting experiment start"))
-	}
 	peer := int(e.Sender)
 	if limited, err := p.rateLimit(peer, e); limited || err != nil {
 		return err

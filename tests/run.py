@@ -18,7 +18,6 @@ DEFAULT_GLOBAL_SLOTS = 1024
 DEFAULT_GLOBAL_QUEUE = 256
 
 REPO = Path(__file__).resolve().parent.parent
-CRASH_EXIT_CODE = 86  # runtime.CrashExitCode: expected exit of a crashed_proposer node.
 
 
 def handle_interrupt(_signum, _frame):
@@ -48,7 +47,7 @@ def binary_is_stale(binary):
 def prepare_cluster(go, name, fault_tolerance, mempool_ttl_ms, account_slots,
                     account_queue, global_slots, global_queue):
     if fault_tolerance < 3:
-        raise ValueError("F must be at least 3 for this lab; N is always 3F + 1.")
+        raise ValueError("F must be at least 3; N is always 3F + 1.")
     if not name or Path(name).name != name:
         raise ValueError("--init must be one simple scenario name, for example demo.")
     directory = (REPO / "config" / name).resolve()
@@ -82,11 +81,9 @@ def load_configs(directory):
             if not shared.is_absolute():
                 shared = path.parent / shared
             config.update(json.loads(shared.read_text(encoding="utf-8")))
-        config.setdefault("Behavior", "honest")
         config.setdefault("AdminAddress", "127.0.0.1:0")
         config.setdefault("OutputDir", f"node-{node_id:02d}")
         config.setdefault("RunForMS", 0)
-        config.setdefault("TargetHeights", 0)
         if config["NodeID"] != node_id:
             raise ValueError(f"Unexpected node ID in {path}")
         if len(config["Peers"]) != len(paths) or config["F"] != (len(paths) - 1) // 3:
@@ -101,8 +98,6 @@ def load_configs(directory):
         if not output.is_absolute():
             output = (path.parent / output).resolve()
         configs.append((path, config, output))
-    if sum(c[1]["Behavior"] != "honest" for c in configs) > configs[0][1]["F"]:
-        raise ValueError("Configured dishonest node count exceeds f; safety assumptions would not hold.")
     fixed_admin = [c[1]["AdminAddress"] for c in configs if not c[1]["AdminAddress"].endswith(":0")]
     if len(fixed_admin) != len(set(fixed_admin)):
         raise ValueError("AdminAddress must be distinct for every node.")
@@ -131,10 +126,6 @@ def admin_port(path, config, output=None):
 def admin_url(path, config, output=None):
     """Loopback URL of a node's admin HTTP server (AdminAddress may be 0.0.0.0)."""
     return f"http://127.0.0.1:{admin_port(path, config, output)[0]}"
-
-
-def allowed_exit(code, config):
-    return code == 0 or (config["Behavior"] == "crashed_proposer" and code == CRASH_EXIT_CODE)
 
 
 def describe_exit(code):
@@ -175,7 +166,7 @@ def require_fresh_output(configs):
             raise ValueError(f"Existing node output at {output}; initialize a fresh cluster.")
 
 
-def run_one_node(binary, path, expected_crash=False):
+def run_one_node(binary, path):
     process = subprocess.Popen([str(binary), "-config", str(path)], cwd=REPO)
     try:
         try:
@@ -186,7 +177,7 @@ def run_one_node(binary, path, expected_crash=False):
             except subprocess.TimeoutExpired:
                 pass
             raise
-        if code and not (expected_crash and code == CRASH_EXIT_CODE):
+        if code:
             raise RuntimeError(f"Node exited with code {code}.")
     finally:
         stop_processes([process])
@@ -239,7 +230,7 @@ def run_cluster(binary, configs):
                 if code is None:
                     continue
                 pending.remove(index)
-                if not allowed_exit(code, configs[index][1]):
+                if code:
                     # A dead validator is just a crash fault: the others keep
                     # running (up to f failures are tolerated by consensus).
                     node = configs[index][1]["NodeID"]
@@ -322,7 +313,7 @@ def main():
         require_fresh_output(selected)
         if binary_is_stale(binary):
             binary = build_node(args.go)
-        run_one_node(binary, selected[0][0], selected[0][1]["Behavior"] == "crashed_proposer")
+        run_one_node(binary, selected[0][0])
         return
     print(f"Runtime directory: {configs[0][2].parent}", flush=True)
     require_fresh_output(configs)

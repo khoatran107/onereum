@@ -4,10 +4,10 @@ import (
 	"crypto/ed25519"
 	"fmt"
 
-	crypt "blockchain-lab01/src/crypto"
-	"blockchain-lab01/src/network"
-	pb "blockchain-lab01/src/proto"
-	"blockchain-lab01/src/types"
+	crypt "onereum/src/crypto"
+	"onereum/src/network"
+	pb "onereum/src/proto"
+	"onereum/src/types"
 )
 
 // broadcastRecipient marks an envelope published to the GossipSub topic.

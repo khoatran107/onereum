@@ -13,7 +13,7 @@ func TestGeneratedPortRangesDoNotDependOnNodeCount(t *testing.T) {
 		count := 3*faultTolerance + 1
 		t.Run(fmt.Sprintf("f=%d_n=%d", faultTolerance, count), func(t *testing.T) {
 			dir := filepath.Join(t.TempDir(), "config")
-			if err := Generate(dir, "../../local-runs/test", faultTolerance, 29000, 0, Policy{}, MempoolSettings{TTLMS: 60_000, AccountSlots: 16, AccountQueue: 64, GlobalSlots: 1024, GlobalQueue: 256}); err != nil {
+			if err := Generate(dir, "../../local-runs/test", faultTolerance, 29000, 0, MempoolSettings{TTLMS: 60_000, AccountSlots: 16, AccountQueue: 64, GlobalSlots: 1024, GlobalQueue: 256}); err != nil {
 				t.Fatal(err)
 			}
 			seen := make(map[int]bool)
@@ -43,7 +43,7 @@ func TestGeneratedPortRangesDoNotDependOnNodeCount(t *testing.T) {
 }
 
 func TestGenerateRejectsClusterLargerThanPortRange(t *testing.T) {
-	if err := Generate(filepath.Join(t.TempDir(), "config"), "output", 334, 29000, 0, Policy{}, MempoolSettings{TTLMS: 60_000, AccountSlots: 16, AccountQueue: 64, GlobalSlots: 1024, GlobalQueue: 256}); err == nil {
+	if err := Generate(filepath.Join(t.TempDir(), "config"), "output", 334, 29000, 0, MempoolSettings{TTLMS: 60_000, AccountSlots: 16, AccountQueue: 64, GlobalSlots: 1024, GlobalQueue: 256}); err == nil {
 		t.Fatal("accepted validator count larger than reserved port range")
 	}
 }

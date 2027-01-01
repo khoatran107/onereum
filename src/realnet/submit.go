@@ -4,11 +4,11 @@ import (
 	"context"
 	"encoding/json"
 
-	crypt "blockchain-lab01/src/crypto"
-	pb "blockchain-lab01/src/proto"
-	"blockchain-lab01/src/types"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	crypt "onereum/src/crypto"
+	pb "onereum/src/proto"
+	"onereum/src/types"
 )
 
 func (p *process) Submit(ctx context.Context, request *pb.SubmitRequest) (*pb.SubmitReply, error) {

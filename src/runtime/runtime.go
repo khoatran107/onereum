@@ -9,13 +9,13 @@ import (
 	"errors"
 	"fmt"
 
-	cons "blockchain-lab01/src/consensus"
-	crypt "blockchain-lab01/src/crypto"
-	"blockchain-lab01/src/ledger"
-	"blockchain-lab01/src/mempool"
-	"blockchain-lab01/src/network"
-	"blockchain-lab01/src/state"
-	"blockchain-lab01/src/types"
+	cons "onereum/src/consensus"
+	crypt "onereum/src/crypto"
+	"onereum/src/ledger"
+	"onereum/src/mempool"
+	"onereum/src/network"
+	"onereum/src/state"
+	"onereum/src/types"
 )
 
 // Port isolates the node event loop from gRPC IO and real timer/log handling.
@@ -42,9 +42,7 @@ type Config struct {
 	PrivateKey ed25519.PrivateKey
 	// Durations are in Port.Schedule units (milliseconds for real nodes).
 	BaseTimeout, RetryInterval, BlockMaxWait, MempoolTTL uint64
-	TargetHeights                                        uint64
 	Store                                                *ledger.Store
-	Behavior                                             Behavior
 	Mempool                                              mempool.Limits
 	Blocks                                               BlockLimits
 	Recover                                              bool // Full sync: replay and verify the local ledger before joining.
@@ -70,25 +68,22 @@ type slot struct{ height, round uint64 }
 const decisionRetryEvery = 4
 
 type Runtime struct {
-	port          Port
-	id            int
-	identity      types.ValidatorID
-	engine        *cons.Engine
-	chain         string
-	target, retry uint64
-	store         *ledger.Store
-	pool          *mempool.Pool
-	localTX       map[types.Hash]types.Transaction
-	behavior      Behavior
-	key           ed25519.PrivateKey
-	blocks        struct {
+	port     Port
+	id       int
+	identity types.ValidatorID
+	engine   *cons.Engine
+	chain    string
+	retry    uint64
+	store    *ledger.Store
+	pool     *mempool.Pool
+	localTX  map[types.Hash]types.Transaction
+	blocks   struct {
 		BlockLimits
 		wait uint64
 	}
 	mempoolTTL                 uint64
 	batchEpoch                 uint64
 	batchScheduled, batchReady bool
-	replay                     *types.Transaction
 	attempted                  map[slot]bool
 	ads                        []advertised
 	votes                      []types.Vote
@@ -97,7 +92,7 @@ type Runtime struct {
 }
 
 func New(c Config, port Port) (*Runtime, error) {
-	if port == nil || c.Store == nil || c.ID < 0 || c.ID >= len(c.Validators) || c.TargetHeights == 0 || c.RetryInterval == 0 || c.MempoolTTL == 0 || c.Mempool.Validate() != nil {
+	if port == nil || c.Store == nil || c.ID < 0 || c.ID >= len(c.Validators) || c.RetryInterval == 0 || c.MempoolTTL == 0 || c.Mempool.Validate() != nil {
 		return nil, fmt.Errorf("invalid node configuration")
 	}
 	e, err := cons.New(cons.Config{ChainID: c.ChainID, Validators: c.Validators, F: c.F, PrivateKey: c.PrivateKey, BaseTimeout: c.BaseTimeout, Persist: c.Store.Append})
@@ -118,7 +113,7 @@ func New(c Config, port Port) (*Runtime, error) {
 	if c.BlockMaxWait == 0 {
 		c.BlockMaxWait = c.BaseTimeout
 	}
-	n := &Runtime{port: port, id: c.ID, identity: c.Validators[c.ID], engine: e, chain: c.ChainID, target: c.TargetHeights, retry: c.RetryInterval, attempted: make(map[slot]bool), remote: make(map[remoteKey]WireHeader), store: c.Store, pool: mempool.New(c.Mempool), localTX: make(map[types.Hash]types.Transaction), behavior: c.Behavior, key: append(ed25519.PrivateKey(nil), c.PrivateKey...), mempoolTTL: c.MempoolTTL}
+	n := &Runtime{port: port, id: c.ID, identity: c.Validators[c.ID], engine: e, chain: c.ChainID, retry: c.RetryInterval, attempted: make(map[slot]bool), remote: make(map[remoteKey]WireHeader), store: c.Store, pool: mempool.New(c.Mempool), localTX: make(map[types.Hash]types.Transaction), mempoolTTL: c.MempoolTTL}
 	n.blocks.BlockLimits, n.blocks.wait = c.Blocks, c.BlockMaxWait
 	return n, nil
 }
@@ -215,9 +210,6 @@ func (n *Runtime) process() error {
 		n.record(network.Event{Event: "consensus_" + e.Kind, Height: e.Height, Round: e.Round, Ref: e.Hash, Reason: e.Reason, Phase: uint8(e.Phase), Step: uint8(e.Step), Validator: hex.EncodeToString(e.Validator[:]), Proposer: &e.Proposer})
 	}
 	for _, timer := range o.Timers {
-		if timer.Height > n.target {
-			continue
-		}
 		if err := n.scheduleTimer(timer); err != nil {
 			return err
 		}
@@ -242,40 +234,27 @@ func (n *Runtime) process() error {
 
 func (n *Runtime) maybePropose() error {
 	s := n.engine.Status()
-	if s.Height > n.target || s.Step != cons.Propose || n.attempted[slot{s.Height, s.Round}] || n.engine.Proposer(s.Height, s.Round) != n.identity {
+	if s.Step != cons.Propose || n.attempted[slot{s.Height, s.Round}] || n.engine.Proposer(s.Height, s.Round) != n.identity {
 		return nil
 	}
-	propose, err := n.proposerTurn(s)
-	if err != nil {
-		return err
-	}
 	txs := n.selectBatch()
-	if !propose || !n.batchEligible(txs) {
+	if !n.batchEligible(txs) {
 		return nil
 	}
 	n.attempted[slot{s.Height, s.Round}] = true
-	_, err = n.engine.MakeProposal(txs)
+	_, err := n.engine.MakeProposal(txs)
 	return n.engineFailure(err, -1, network.Event{Event: "proposal_failed", Height: s.Height, Round: s.Round})
 }
 
 func (n *Runtime) publishProposal(p cons.Proposal) error {
-	if err := n.tamperProposal(&p); err != nil {
-		return err
-	}
 	body := p.Block.Body
 	p.Block.Body = types.BlockBody{}
 	return n.advertise(WireHeader{Proposal: &p}, body)
 }
 
 func (n *Runtime) publishVote(v types.Vote) error {
-	if err := n.tamperVote(&v); err != nil {
-		return err
-	}
 	n.votes = append(n.votes, v)
-	if err := n.broadcastVote(v); err != nil {
-		return err
-	}
-	return n.afterVote(v)
+	return n.broadcastVote(v)
 }
 
 func (n *Runtime) onFinalized(f cons.Finalized) error {
@@ -289,10 +268,7 @@ func (n *Runtime) onFinalized(f cons.Finalized) error {
 	n.record(network.Event{Event: "state_commit", Height: height, Round: f.Round, StateRoot: hex.EncodeToString(f.Block.Header.StateRoot[:])})
 	body := f.Block.Body
 	f.Block.Body = types.BlockBody{}
-	if err := n.advertise(WireHeader{Decision: &f}, body); err != nil {
-		return err
-	}
-	return n.afterFinalize(height)
+	return n.advertise(WireHeader{Decision: &f}, body)
 }
 
 // pruneThrough drops per-height state that a decision at height made obsolete.
@@ -326,9 +302,6 @@ func (n *Runtime) pruneThrough(height uint64) {
 func (n *Runtime) scheduleTimer(timer cons.Timer) error {
 	return n.port.Schedule(timer.Delay, func() error {
 		s := n.engine.Status()
-		if s.Height > n.target {
-			return nil
-		}
 		// Batch waiting is not a proposer failure. Do not change round until the
 		// configured transaction threshold or maximum wait has been reached.
 		if s.Height == timer.Height && s.Round == timer.Round && s.Step == cons.Propose && !s.Locked && !n.batchEligible(n.selectBatch()) {
@@ -407,9 +380,6 @@ func (n *Runtime) onTransaction(p network.Packet) error {
 	}
 	if err := n.admit(tx); err != nil {
 		return network.Reject(err)
-	}
-	if err := n.duplicateGossip(tx, 2); err != nil {
-		return err
 	}
 	return n.process()
 }

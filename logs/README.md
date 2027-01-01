@@ -9,7 +9,7 @@ Finalized block nằm trong LevelDB, không nằm trong log.
 | Format | Khi nào | Thời gian | Step | Lý do reject |
 |---|---|---|---|---|
 | Rút gọn | `Trace: false` | `Ts`, `Time` | `"PROPOSE"`, `"PREVOTE"`, `"PRECOMMIT"` | `Detail` |
-| Trace | `Trace: true` (mọi config T1–T8) | `WallTime` | `1`, `2`, `3` | `Reason` |
+| Trace | `Trace: true` (mọi config kịch bản) | `WallTime` | `1`, `2`, `3` | `Reason` |
 
 Alloy lấy timestamp của mỗi dòng từ `Ts`, hoặc từ `WallTime` nếu không có `Ts`,
 nên thứ tự các step trên Grafana đúng với thời điểm node ghi log. Query LogQL
